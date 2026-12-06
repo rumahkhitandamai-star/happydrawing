@@ -11,7 +11,7 @@ const CONFIG = {
   FOLDER_FOTO_ID: "1Bk0SspPGvrvZNSWur-Mqc0E_pTpC5j42",
   FOLDER_GALERI_ID: "1M23qJ-DO_rT2Yaz5zFpiwRgTyerEr2jM",
   FOLDER_BUKTI_ID: "1wKPIaaNWUYjMeQc8Nq9lCHlKda6VjWcW",
-  LOGO_ID: "1NZ_5ZsZHVsZnV1cTJhXobElmyCYXzntV",
+  LOGO_ID: "1H1_TKefFk9_p_2eI-idLixNWsj5JiDtm",
   APP_NAME: "Happy Drawing",
   VERSION: "2.2.0"
 };
@@ -635,10 +635,10 @@ function doGet(e) {
     .addMetaTag('viewport', 'width=device-width, initial-scale=1.0');
 
   try {
-    output.setFaviconUrl('https://happydrawingsubang.web.app/favicon.ico');
+    output.setFaviconUrl('https://happydrawingsubang.web.app/favicon.ico?v=3');
   } catch (favErr) {
     try {
-      output.setFaviconUrl('https://happydrawingsubang.web.app/favicon.png');
+      output.setFaviconUrl('https://happydrawingsubang.web.app/favicon.png?v=3');
     } catch (favErr2) {
       Logger.log('Favicon error: ' + favErr2.message);
     }
