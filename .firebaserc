@@ -1,5 +1,14 @@
 {
   "projects": {
-    "default": "khitandamai-9c7bf"
+    "default": "khitandamai-9f3a9"
+  },
+  "targets": {
+    "khitandamai-9f3a9": {
+      "hosting": {
+        "happydrawing": [
+          "happydrawing-app"
+        ]
+      }
+    }
   }
 }
