@@ -635,10 +635,10 @@ function doGet(e) {
     .addMetaTag('viewport', 'width=device-width, initial-scale=1.0');
 
   try {
-    output.setFaviconUrl('https://happydrawing-app.web.app/favicon.ico');
+    output.setFaviconUrl('https://happydrawingsubang.web.app/favicon.ico');
   } catch (favErr) {
     try {
-      output.setFaviconUrl('https://happydrawing-app.web.app/favicon.png');
+      output.setFaviconUrl('https://happydrawingsubang.web.app/favicon.png');
     } catch (favErr2) {
       Logger.log('Favicon error: ' + favErr2.message);
     }
