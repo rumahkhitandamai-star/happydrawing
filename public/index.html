@@ -112,8 +112,8 @@
                                 var payload = args[0] !== undefined ? args[0] : {};
                                 var token = '';
 
-                                // 1. Deteksi token dari semua argumen pemanggilan fungsi
-                                for (var a = 0; a < args.length; a++) {
+                                // 1. Deteksi token dari argumen paling belakang (posisi standar rpcToken)
+                                for (var a = args.length - 1; a >= 0; a--) {
                                     if (typeof args[a] === 'string' && args[a].length >= 20 && args[a].length <= 64 && /^[a-fA-F0-9_-]+$/.test(args[a])) {
                                         token = args[a];
                                         break;
@@ -180,7 +180,7 @@
     
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preQconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,700&display=swap" rel="stylesheet">
     
     <!-- Bootstrap 5 CSS -->
@@ -19806,6 +19806,18 @@
 
                 const modal = new bootstrap.Modal(document.getElementById('modalJadwalLes'));
                 modal.show();
+            },
+
+            autoSetHariJadwal: function() {
+                const tglEl = document.getElementById('jadwalTanggalInput');
+                const hariEl = document.getElementById('jadwalHariInput');
+                if (!tglEl || !hariEl || !tglEl.value) return;
+                const parts = String(tglEl.value).split('-');
+                if (parts.length !== 3) return;
+                const d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+                if (isNaN(d.getTime())) return;
+                const namaHari = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+                hariEl.value = namaHari[d.getDay()];
             },
 
             autoSetJadwalKategori: function() {

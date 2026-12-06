@@ -654,17 +654,19 @@ function doPost(e) {
     let payload = request.payload !== undefined ? request.payload : {};
     const args = Array.isArray(request.args) ? request.args : [];
 
+    const isObjPayload = payload && typeof payload === 'object' && !Array.isArray(payload);
+
     // Hoist token otorisasi agar dapat diteruskan ke setiap fungsi handler di bawah
-    let token = request.authToken || (payload && (payload.authToken || payload.__token || payload.token)) || '';
+    let token = request.authToken || (isObjPayload && (payload.authToken || payload.__token || payload.token)) || '';
     if (!token && args.length > 0) {
-      for (let a = 0; a < args.length; a++) {
-        if (typeof args[a] === 'string' && args[a].length >= 20 && args[a].length <= 64) {
+      for (let a = args.length - 1; a >= 0; a--) {
+        if (typeof args[a] === 'string' && args[a].length >= 20 && args[a].length <= 64 && /^[a-fA-F0-9_-]+$/.test(args[a])) {
           token = args[a];
           break;
         }
       }
     }
-    if (!token && typeof payload === 'string' && payload.length >= 20 && payload.length <= 64) {
+    if (!token && typeof payload === 'string' && payload.length >= 20 && payload.length <= 64 && /^[a-fA-F0-9_-]+$/.test(payload)) {
       token = payload;
     }
 
@@ -676,7 +678,7 @@ function doPost(e) {
 
     if (!PUBLIC_ACTIONS.includes(action)) {
       const ADMIN_ACTIONS = [
-        'getDashboardStats', 'getDashboardOverview', 'fetchDashboardOverview', 'getSiswaList', 'fetchMasterSiswa', 'fetchBiodata',
+        'getDashboardStats', 'fetchDashboardStats', 'getDashboardOverview', 'fetchDashboardOverview', 'getSiswaList', 'fetchMasterSiswa', 'fetchBiodata',
         'fetchUsersAdmin', 'softDeleteSiswa', 'reactivateSiswa', 'updateStatusPendaftaranDaftar',
         'approvePendaftaranSiswa', 'rejectPendaftaranSiswa', 'resetNomorUrutDanIdSiswa', 'sendEmailSiswa',
         'updateStatusGaleri', 'softDeleteGaleri', 'updateStatusPembayaran', 'saveJadwalLes',
@@ -693,7 +695,7 @@ function doPost(e) {
           return ContentService.createTextOutput(JSON.stringify(auth.error)).setMimeType(ContentService.MimeType.JSON);
         }
       } else if (action === 'fetchTableData') {
-        const targetSheet = String((payload && (payload.sheetName || payload.table)) || payload || '').toUpperCase();
+        const targetSheet = String((isObjPayload && (payload.sheetName || payload.table)) || args[0] || payload || '').toUpperCase();
         const ADMIN_SHEETS = ['KEUANGAN', 'PENGELUARAN', 'LOG', 'USERS', 'USER', 'DAFTAR', 'BIODATA', 'ABSENSI', 'ROLE', 'GALERI'];
         const requiredRoles = ADMIN_SHEETS.includes(targetSheet) ? ['ADMIN', 'SUPER_ADMIN'] : null;
         const auth = requireAuth_(token, requiredRoles);
@@ -707,16 +709,26 @@ function doPost(e) {
         }
         // Validasi kepemilikan data (ownership) untuk aksi siswa
         let targetId = '';
-        if (action === 'fetchKeuanganSiswa' || action === 'submitBuktiPembayaran' || action === 'submitPengajuanIzinSakit' || action === 'batalkanPengajuanIzin') {
-          targetId = (payload && payload.idSiswa) || '';
+        if (action === 'fetchKeuanganSiswa') {
+          targetId = (isObjPayload ? payload.idSiswa : (args[0] || payload)) || '';
+        } else if (action === 'submitBuktiPembayaran' || action === 'submitPengajuanIzinSakit') {
+          targetId = (isObjPayload && payload.idSiswa) || '';
+        } else if (action === 'batalkanPengajuanIzin') {
+          targetId = (isObjPayload ? payload.idSiswa : args[1]) || '';
         } else if (action === 'fetchAbsensiSiswa') {
-          targetId = (payload && (payload.idSiswa || payload)) || '';
+          targetId = (isObjPayload ? payload.idSiswa : (args[0] || payload)) || '';
         } else if (action === 'updateAkunSiswa' || action === 'getInfoAkunSiswa') {
-          targetId = (payload && (payload.id || payload.idSiswa)) || '';
-        } else if (action === 'fetchBiodataSiswa' || action === 'updateBiodataSiswa') {
-          targetId = (payload && (payload.idSiswa || payload.id || payload)) || '';
-        } else if (action === 'submitUploadGaleriSiswa' || action === 'updateGaleriSiswa' || action === 'deleteGaleriSiswa' || action === 'ajukanUlangGaleri') {
-          targetId = (payload && (payload.idSiswa || payload.idSiswaPengunggah)) || '';
+          targetId = (isObjPayload && (payload.id || payload.idSiswa)) || '';
+        } else if (action === 'fetchBiodataSiswa') {
+          targetId = (isObjPayload ? (payload.idSiswa || payload.id) : (args[0] || payload)) || '';
+        } else if (action === 'updateBiodataSiswa') {
+          targetId = (isObjPayload && (payload.idSiswa || payload.id)) || '';
+        } else if (action === 'submitUploadGaleriSiswa') {
+          targetId = (isObjPayload && (payload.idSiswa || payload.idSiswaPengunggah)) || '';
+        } else if (action === 'updateGaleriSiswa') {
+          targetId = (isObjPayload ? (payload.idSiswa || payload.idSiswaPengunggah) : args[4]) || '';
+        } else if (action === 'deleteGaleriSiswa' || action === 'ajukanUlangGaleri') {
+          targetId = (isObjPayload ? (payload.idSiswa || payload.idSiswaPengunggah) : args[1]) || '';
         }
 
         if (targetId && !requireOwnership_(auth.session, targetId)) {
@@ -777,7 +789,7 @@ function doPost(e) {
         response = rejectPendaftaranSiswa((payload && (payload.idSiswa || payload.idUser)) ? (payload.idSiswa || payload.idUser) : (args[0] || payload), (payload && payload.verifikator) || args[1], (payload && payload.alasan) || args[2], token);
         break;
       case 'updateBiodataSiswa':
-        response = updateBiodataSiswa(payload || args[0]);
+        response = updateBiodataSiswa(payload || args[0], token);
         break;
       case 'fetchBiodataSiswa':
         response = fetchBiodataSiswa((payload && (payload.idSiswa || payload.id)) ? (payload.idSiswa || payload.id) : (args[0] || payload), token);
@@ -813,22 +825,50 @@ function doPost(e) {
         response = submitUploadGaleriSiswa(payload, token);
         break;
       case 'updateGaleriSiswa':
-        response = updateGaleriSiswa(payload.idGaleri, payload.judulMedia, payload.kategori, payload.deskripsi, payload.idSiswa || payload.idSiswaPengunggah, token);
+        response = updateGaleriSiswa(
+          isObjPayload ? payload.idGaleri : args[0],
+          isObjPayload ? payload.judulMedia : args[1],
+          isObjPayload ? payload.kategori : args[2],
+          isObjPayload ? payload.deskripsi : args[3],
+          isObjPayload ? (payload.idSiswa || payload.idSiswaPengunggah) : args[4],
+          token
+        );
         break;
       case 'deleteGaleriSiswa':
-        response = deleteGaleriSiswa(payload.idGaleri, payload.idSiswa || payload.idSiswaPengunggah, token);
+        response = deleteGaleriSiswa(
+          isObjPayload ? payload.idGaleri : args[0],
+          isObjPayload ? (payload.idSiswa || payload.idSiswaPengunggah) : args[1],
+          token
+        );
         break;
       case 'ajukanUlangGaleri':
-        response = ajukanUlangGaleri(payload.idGaleri, payload.idSiswa || payload.idSiswaPengunggah, token);
+        response = ajukanUlangGaleri(
+          isObjPayload ? payload.idGaleri : args[0],
+          isObjPayload ? (payload.idSiswa || payload.idSiswaPengunggah) : args[1],
+          token
+        );
         break;
       case 'updateStatusGaleri':
-        response = updateStatusGaleri(payload.idGaleri, payload.statusTayang, payload.verifikator, payload.catatanAdmin, token);
+        response = updateStatusGaleri(
+          isObjPayload ? payload.idGaleri : args[0],
+          isObjPayload ? payload.statusTayang : args[1],
+          isObjPayload ? payload.verifikator : args[2],
+          isObjPayload ? payload.catatanAdmin : args[3],
+          token
+        );
         break;
       case 'softDeleteGaleri':
-        response = softDeleteGaleri(payload.idGaleri, token);
+        response = softDeleteGaleri(isObjPayload ? payload.idGaleri : (args[0] || payload), token);
         break;
       case 'updateStatusPembayaran':
-        response = updateStatusPembayaran(payload.idTransaksi, payload.statusPembayaran, payload.verifikator, payload.waktuVerifikasi, payload.catatanAdmin, token);
+        response = updateStatusPembayaran(
+          isObjPayload ? payload.idTransaksi : args[0],
+          isObjPayload ? payload.statusPembayaran : args[1],
+          isObjPayload ? payload.verifikator : args[2],
+          isObjPayload ? payload.waktuVerifikasi : args[3],
+          isObjPayload ? payload.catatanAdmin : args[4],
+          token
+        );
         break;
       case 'createTransaksiManual':
         response = createTransaksiManual(payload, token);
@@ -870,7 +910,11 @@ function doPost(e) {
         response = submitPengajuanIzinSakit(payload, token);
         break;
       case 'batalkanPengajuanIzin':
-        response = batalkanPengajuanIzin(payload.idAbsensi || payload.id, payload.idSiswa, token);
+        response = batalkanPengajuanIzin(
+          isObjPayload ? (payload.idAbsensi || payload.id) : args[0],
+          isObjPayload ? payload.idSiswa : args[1],
+          token
+        );
         break;
       case 'rejectPengajuanIzin':
         response = rejectPengajuanIzin(payload, token);
